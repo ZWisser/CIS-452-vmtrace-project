@@ -16,6 +16,7 @@ int main(int argc, char* argv[]) {
         execvp(args[0], args);
     } else {
         user_regs_struct regs;
+	long page_size = sysconf(_SC_PAGESIZE);
         // Wait for the child to stop before starting to trace its system calls
         wait(nullptr);
         perror("After first wait in parent");
@@ -44,8 +45,9 @@ int main(int argc, char* argv[]) {
             ptrace((__ptrace_request) PTRACE_GETREGS, ch_pid, nullptr, &regs);
             if (errno)
                 perror("After PTRACE_GETREGS");
-            
-	    std::printf("At: %llx\n", regs.rip);
+            unsigned long long page_num = regs.rip / page_size;
+
+	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
             // Continue tracing to the next system call of the child process
             ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
         }
