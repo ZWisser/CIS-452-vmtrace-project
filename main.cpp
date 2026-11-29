@@ -5,15 +5,81 @@
 #include <sys/errno.h>
 #include <linux/ptrace.h>
 #include <sys/user.h>
+#include <string>
+#include <cstdlib>
 
 int main(int argc, char* argv[]) {
+    
+    std::string policy = "";
+    int page_allocation = 10;
+    bool verbose = false;
+    bool quiet = false;
+
+    int i = 1;
+    
+    while (i < argc) {
+    
+	std::string arg = argv[i];
+    
+	if (arg == "-p") {
+
+		if (i + 1 >= argc) {
+			std::cerr << "Error: Missing policy\n";
+			return 1;
+		}
+		
+		policy = argv[i + 1];
+		i += 2;
+	}	
+	else if (arg == "-n") {
+		if (i + 1 >= argc) {
+			std::cerr << "Error: Missing page allocation\n";
+			return 1;
+		}
+		page_allocation = std::atoi(argv[i + 1]);
+		i += 2;
+	}
+	else if (arg == "-v") {
+		
+		verbose = true;
+		i++;
+	}
+	else if (arg == "-q") {
+		
+		quiet = true;
+		i++;
+	}
+	else {
+		break;
+	}
+
+    }
+
+    if (policy != "fifo" && policy != "lru" && policy != "clock" && policy != "lfu") {
+
+   	std::cerr << "Error: Invalid and or missing policy\n";
+   	return 1;
+    }
+
+    if (page_allocation <= 0) {
+	std::cerr << "Error: Invalid page allocation (less than or equal to zero)\n";
+	return 1;
+    }
+
+    if (i >= argc) {
+	std::cerr << "Error: missing executable\n";
+	return 1;
+    }
     pid_t ch_pid = fork();
     if (ch_pid == 0) {
         // Tell parent to trace this process
         ptrace(static_cast<__ptrace_request>(PTRACE_TRACEME), getpid(), nullptr, nullptr);
         raise(SIGSTOP); // stop myself so the parent can start tracing
-        char *args[] = {(char *) "ls", (char *) "-l", nullptr};
-        execvp(args[0], args);
+        //char *args[] = {(char *) "ls", (char *) "-l", nullptr};
+        execvp(argv[i], &argv[i]);
+	
+	perror("Error: execvp");
+	_exit(1);
     } else {
         user_regs_struct regs;
 	long page_size = sysconf(_SC_PAGESIZE);
