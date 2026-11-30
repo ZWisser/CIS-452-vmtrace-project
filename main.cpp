@@ -155,8 +155,8 @@ int main(int argc, char* argv[]) {
         ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACESYSGOOD);
         perror("After PTRACE_SETOPTIONS");
         // Start tracing at the (first) system call of the child process
-        ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
-        perror("After PTRACE_SINGLESTEP");
+        ptrace((__ptrace_request) PTRACE_CONT, ch_pid, nullptr, nullptr);
+        perror("After PTRACE_CONT");
         while(true) {
             int status;
 	    pid_t who = wait(&status);
