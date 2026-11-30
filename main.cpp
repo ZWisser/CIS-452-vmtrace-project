@@ -48,6 +48,23 @@ void CLOCK(std::vector<unsigned long long>& allocated_pages,
 		clock_pointer = 0;
 	}
 }
+
+void LFU(std::vector<unsigned long long>& allocated_pages,
+ unsigned long long page_num, std::vector<int>& frequency) {
+	
+	int least = frequency[0];
+	int position = 0;
+
+	for (int i = 0; i < allocated_pages.size(); i++) {
+		if (frequency[i] < least) {
+			position = i;
+			least = frequency[i];
+		}
+	}
+	allocated_pages[position] = page_num;
+	frequency[position] = 1;
+}
+
 int main(int argc, char* argv[]) {
     
     std::string policy = "";
@@ -130,6 +147,8 @@ int main(int argc, char* argv[]) {
 
 	std::vector<int> reference;
 	int clock_pointer = 0;
+
+	std::vector<int> frequency;
         // Wait for the child to stop before starting to trace its system calls
         wait(nullptr);
         perror("After first wait in parent");
@@ -177,6 +196,7 @@ int main(int argc, char* argv[]) {
 		if (allocated_pages.size() < page_allocation) {
 			allocated_pages.push_back(page_num);
 			reference.push_back(1);
+			frequency.push_back(1);
 		}
 		else if (policy == "fifo") {
 			FIFO(allocated_pages, page_num);
@@ -187,12 +207,18 @@ int main(int argc, char* argv[]) {
 		else if (policy == "clock") {
 			CLOCK(allocated_pages, page_num, clock_pointer, reference);
 		}
+		else if (policy == "lfu") {
+			LFU(allocated_pages, page_num, frequency);
+		}
 	    }
 	    else if (policy == "lru") {
                 LRU(allocated_pages, page_num, page_index);
             }
 	    else if (policy == "clock") {
 		reference[page_index] = 1;
+	    }
+	    else if (policy == "lfu") {
+		frequency[page_index] += 1;
 	    }
 
 	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
