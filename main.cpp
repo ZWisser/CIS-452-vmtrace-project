@@ -26,6 +26,28 @@ void LRU(std::vector<unsigned long long>& allocated_pages, unsigned long long pa
 	allocated_pages.push_back(page_num);
 }
 
+void CLOCK(std::vector<unsigned long long>& allocated_pages,
+ unsigned long long page_num, int& clock_pointer, std::vector<int>& reference) {
+
+	while (reference[clock_pointer] == 1) {
+
+		reference[clock_pointer] = 0;
+		
+		clock_pointer++;
+		if (clock_pointer >= allocated_pages.size()) {
+			clock_pointer = 0;
+		}
+	}
+
+	allocated_pages[clock_pointer] = page_num;
+
+	reference[clock_pointer] = 1;
+	
+	clock_pointer++;
+	if (clock_pointer >= allocated_pages.size()) {
+		clock_pointer = 0;
+	}
+}
 int main(int argc, char* argv[]) {
     
     std::string policy = "";
@@ -105,6 +127,9 @@ int main(int argc, char* argv[]) {
 	std::vector<unsigned long long> allocated_pages;
 	unsigned long long instruction_count = 0;
 	unsigned long long page_fault_count = 0;
+
+	std::vector<int> reference;
+	int clock_pointer = 0;
         // Wait for the child to stop before starting to trace its system calls
         wait(nullptr);
         perror("After first wait in parent");
@@ -151,6 +176,7 @@ int main(int argc, char* argv[]) {
 	    
 		if (allocated_pages.size() < page_allocation) {
 			allocated_pages.push_back(page_num);
+			reference.push_back(1);
 		}
 		else if (policy == "fifo") {
 			FIFO(allocated_pages, page_num);
@@ -158,10 +184,16 @@ int main(int argc, char* argv[]) {
 		else if (policy == "lru") {
 			LRU(allocated_pages, page_num, page_index);
 		}
+		else if (policy == "clock") {
+			CLOCK(allocated_pages, page_num, clock_pointer, reference);
+		}
 	    }
 	    else if (policy == "lru") {
                 LRU(allocated_pages, page_num, page_index);
             }
+	    else if (policy == "clock") {
+		reference[page_index] = 1;
+	    }
 
 	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
             // Continue tracing to the next system call of the child process
