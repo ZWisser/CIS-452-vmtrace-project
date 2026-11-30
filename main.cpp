@@ -16,6 +16,16 @@ void FIFO(std::vector<unsigned long long>& allocated_pages, unsigned long long p
 	allocated_pages.push_back(page_num);
 }
 
+void LRU(std::vector<unsigned long long>& allocated_pages, unsigned long long page_num, int index) {
+	
+	if (index == -1) {
+		index = 0;
+	} 
+	allocated_pages.erase(allocated_pages.begin() + index);
+
+	allocated_pages.push_back(page_num);
+}
+
 int main(int argc, char* argv[]) {
     
     std::string policy = "";
@@ -145,7 +155,13 @@ int main(int argc, char* argv[]) {
 		else if (policy == "fifo") {
 			FIFO(allocated_pages, page_num);
 		}
+		else if (policy == "lru") {
+			LRU(allocated_pages, page_num, page_index);
+		}
 	    }
+	    else if (policy == "lru") {
+                LRU(allocated_pages, page_num, page_index);
+            }
 
 	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
             // Continue tracing to the next system call of the child process
