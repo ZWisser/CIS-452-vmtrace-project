@@ -7,6 +7,14 @@
 #include <sys/user.h>
 #include <string>
 #include <cstdlib>
+#include <vector>
+
+void FIFO(std::vector<unsigned long long>& allocated_pages, unsigned long long page_num) {
+	
+	allocated_pages.erase(allocated_pages.begin());
+
+	allocated_pages.push_back(page_num);
+}
 
 int main(int argc, char* argv[]) {
     
@@ -83,6 +91,10 @@ int main(int argc, char* argv[]) {
     } else {
         user_regs_struct regs;
 	long page_size = sysconf(_SC_PAGESIZE);
+
+	std::vector<unsigned long long> allocated_pages;
+	unsigned long long instruction_count = 0;
+	unsigned long long page_fault_count = 0;
         // Wait for the child to stop before starting to trace its system calls
         wait(nullptr);
         perror("After first wait in parent");
@@ -112,12 +124,36 @@ int main(int argc, char* argv[]) {
             if (errno)
                 perror("After PTRACE_GETREGS");
             unsigned long long page_num = regs.rip / page_size;
+		
+	    instruction_count++;
+
+	    int page_index = -1;
+
+	    for (int j = 0; j < allocated_pages.size(); j++) {
+		if (allocated_pages[j] == page_num) {
+			page_index = j;
+			break;
+		}
+	   
+	    }
+	    if (page_index == -1) {
+		page_fault_count++;
+	    
+		if (allocated_pages.size() < page_allocation) {
+			allocated_pages.push_back(page_num);
+		}
+		else if (policy == "fifo") {
+			FIFO(allocated_pages, page_num);
+		}
+	    }
 
 	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
             // Continue tracing to the next system call of the child process
             ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
         }
         std::cout << "From Parent" << std::endl;
-    }
+	std::cout << "Instruction Count: " << instruction_count << std::endl;
+	std::cout << "Page Fault Count: " << page_fault_count << std::endl;
+}
     return 0;
 }
