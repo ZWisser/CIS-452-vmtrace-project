@@ -145,6 +145,7 @@ int main(int argc, char* argv[]) {
 	unsigned long long instruction_count = 0;
 	unsigned long long page_fault_count = 0;
 
+	unsigned long long previous_page = 0;
 	std::vector<int> reference;
 	int clock_pointer = 0;
 
@@ -220,8 +221,17 @@ int main(int argc, char* argv[]) {
 	    else if (policy == "lfu") {
 		frequency[page_index] += 1;
 	    }
-
-	    std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
+	    // this is where I need to add in the quiet and verbose part
+	    if (quiet == false) {
+		if (instruction_count == 1 || page_num != previous_page) {
+			std::printf("[%llu/%llu] At: %llx Page: %llx\n", instruction_count, page_fault_count, regs.rip, page_num);
+		}
+		else if (verbose == true) {
+			std::printf("[%llu/%llu] At: %llx\n", instruction_count, page_fault_count, regs.rip);
+		}
+	    }
+	    previous_page = page_num;
+	    //std::printf("At: %llx Page: %llx\n", regs.rip, page_num);
             // Continue tracing to the next system call of the child process
             ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
         }
