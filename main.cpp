@@ -152,13 +152,19 @@ int main(int argc, char* argv[]) {
 	std::vector<int> frequency;
         // Wait for the child to stop before starting to trace its system calls
         wait(nullptr);
-        perror("After first wait in parent");
+	if (quiet == false) {
+        	perror("After first wait in parent");
+	}
         ptrace((__ptrace_request) PTRACE_SETOPTIONS, ch_pid, nullptr, PTRACE_O_TRACESYSGOOD);
+	if (quiet == false) {
         perror("After PTRACE_SETOPTIONS");
-        // Start tracing at the (first) system call of the child process
+        }
+	// Start tracing at the (first) system call of the child process
         ptrace((__ptrace_request) PTRACE_CONT, ch_pid, nullptr, nullptr);
-        perror("After PTRACE_CONT");
-        while(true) {
+        if (quiet == false) {
+		perror("After PTRACE_CONT");
+        }
+	while(true) {
             int status;
 	    pid_t who = wait(&status);
 
@@ -235,7 +241,7 @@ int main(int argc, char* argv[]) {
             // Continue tracing to the next system call of the child process
             ptrace((__ptrace_request) PTRACE_SINGLESTEP, ch_pid, nullptr, nullptr);
         }
-        std::cout << "From Parent" << std::endl;
+        //std::cout << "From Parent" << std::endl;
 	std::cout << "Instruction Count: " << instruction_count << std::endl;
 	std::cout << "Page Fault Count: " << page_fault_count << std::endl;
 }
