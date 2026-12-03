@@ -209,6 +209,7 @@ int main(int argc, char* argv[]) {
 	// this keeps track of the instruction count and page fault count
 	unsigned long long instruction_count = 0;
 	unsigned long long page_fault_count = 0;
+	bool page_fault_dect = false;
 
 	// this stgores the page of the previous instruction
 	unsigned long long previous_page = 0;
@@ -242,6 +243,8 @@ int main(int argc, char* argv[]) {
 	    // this waits for the child process and retrieves its status
             int status;
 	    pid_t who = wait(&status);
+
+	    page_fault_dect = false;
 
 	    // this checks if an error occured while waiting
 	    if (who == -1) {
@@ -288,6 +291,7 @@ int main(int argc, char* argv[]) {
 
 		// this increases the page fault count
 		page_fault_count++;
+		page_fault_dect = true;
 	    
 		// this checks if the there is still room to allocate another page
 		if (allocated_pages.size() < page_allocation) {
@@ -341,6 +345,13 @@ int main(int argc, char* argv[]) {
 		// verbose mode alos displays instruction on the same page
 		else if (verbose == true) {
 			std::printf("[%llu/%llu] At: %llx\n", instruction_count, page_fault_count, regs.rip);
+		}
+	    }
+	    if (quiet == true) {
+
+		// this displays the page fault number
+		if (page_fault_dect == true) {
+			std::printf("Page Fault #%llu at %llx\n", page_fault_count, regs.rip);
 		}
 	    }
 
